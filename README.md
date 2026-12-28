@@ -9,6 +9,7 @@ Tableau de bord météo ambiant conçu pour un iPad placé à l’entrée. L’i
 - Veille visuelle après 120 secondes sans activité (délai réglable de 10 à 600 secondes).
 - Réveil par interaction sur la page ou par détection de mouvement locale dans le flux caméra.
 - Test manuel du réveil et mode utilisable sans caméra.
+- Progressive Web App installable depuis Safari sur l’écran d’accueil, avec un shell hors ligne limité aux fichiers statiques.
 
 ## Caméra et limites iPad/Safari
 
@@ -32,6 +33,12 @@ npm run build
 ```
 
 Pour tester la caméra, ouvrez l’URL HTTPS affichée par votre environnement et activez-la volontairement dans le panneau de réglages. Aucun test automatisé n’utilise une caméra réelle.
+
+## Installation sur iPad
+
+Dans Safari sur iPad, ouvrez l’URL publiée, utilisez **Partager → Sur l’écran d’accueil**, puis validez. L’application utilise un manifest avec `display: standalone`, les métadonnées Apple et des icônes adaptées. Une fois lancée depuis l’écran d’accueil, elle s’affiche comme une application sans la barre Safari ; cela ne garantit pas un plein écran matériel permanent et iPadOS peut suspendre une page en arrière-plan.
+
+Le service worker conserve uniquement le shell local (HTML, JavaScript/CSS générés, manifest et icônes). Les appels météo Open-Meteo restent réseau et ne sont pas mis en cache par ce service worker, afin d’éviter d’afficher silencieusement des données météo périmées.
 
 ## Déploiement GitHub Pages
 

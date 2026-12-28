@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Météo VLG">
+  <rect width="192" height="192" rx="42" fill="#071522"/>
+  <circle cx="132" cy="61" r="24" fill="#ffd166"/>
+  <path d="M50 128a28 28 0 0 1 4-55 40 40 0 0 1 75 13 23 23 0 1 1 4 45H50Z" fill="#72e2be"/>
+  <path d="M59 145h74M72 159h48" stroke="#61b7eb" stroke-linecap="round" stroke-width="9"/>
+</svg>
