@@ -5,11 +5,18 @@ import ForecastStrip from '@/components/ForecastStrip.vue'
 import SettingsPanel from '@/components/SettingsPanel.vue'
 import WeatherCard from '@/components/WeatherCard.vue'
 import { useScreenWake } from '@/composables/useScreenWake'
+import { useNightMode } from '@/composables/useNightMode'
+import { useTheme } from '@/composables/useTheme'
 import { useWeather } from '@/composables/useWeather'
 import { cameraDiagnosticsLabel, cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
 import { formatTime, formatUpdatedAt } from '@/utils/formatters'
+import type { NightMode, ThemeKey, ThemeMode } from '@/types'
 
 const { snapshot, isLoading, errorMessage, lastUpdated, refresh } = useWeather()
+const { mode: themeMode, manualTheme, activeThemeLabel, themeClass } = useTheme()
+const sunrise = computed(() => snapshot.value?.daily[0]?.sunrise)
+const sunset = computed(() => snapshot.value?.daily[0]?.sunset)
+const { mode: nightMode, isNight } = useNightMode({ sunrise, sunset })
 const cameraPreview = useTemplateRef<HTMLVideoElement>('cameraPreview')
 const cameraEnabled = shallowRef(false)
 const inactivitySeconds = shallowRef(180)
@@ -65,6 +72,11 @@ function activateCamera() {
   void startCamera()
 }
 
+function restartCamera() {
+  cameraEnabled.value = true
+  void startCamera()
+}
+
 function disableCamera() {
   cameraEnabled.value = false
   stopCamera()
@@ -72,7 +84,7 @@ function disableCamera() {
 </script>
 
 <template>
-  <main class="app-shell" :class="{ 'is-dimmed': isDimmed }">
+    <main class="app-shell" :class="[themeClass, { 'is-dimmed': isDimmed, 'is-night': isNight }]">
     <div class="dashboard-glow" aria-hidden="true"></div>
     <header class="topbar">
       <div>
@@ -83,6 +95,8 @@ function disableCamera() {
       <div class="topbar-actions">
         <span class="status-pill"><span class="status-dot"></span>{{ statusLabel }}</span>
         <span class="version-badge">v{{ appVersion }}</span>
+        <span class="theme-badge">{{ activeThemeLabel }}</span>
+        <span v-if="isNight" class="night-badge">Mode nuit</span>
         <button class="button button-secondary" type="button" @click="showSettings = !showSettings">Réglages</button>
       </div>
     </header>
@@ -97,23 +111,31 @@ function disableCamera() {
       :motion-metrics="motionMetrics"
       :browser-url="browserUrl"
       :inactivity-seconds="inactivitySeconds"
+      :theme-mode="themeMode"
+      :manual-theme="manualTheme"
+      @update:theme-mode="themeMode = $event as ThemeMode"
+      @update:manual-theme="manualTheme = $event as ThemeKey"
+      :night-mode="nightMode"
+      @update:night-mode="nightMode = $event as NightMode"
       @enable-camera="activateCamera"
+      @restart-camera="restartCamera"
       @disable-camera="disableCamera"
       @update:inactivity-seconds="inactivitySeconds = $event"
       @test-wake="wakeScreen('Test manuel')"
       @close="showSettings = false"
     />
 
-    <section v-if="cameraStatus !== 'ready'" class="camera-callout panel" aria-live="polite">
+    <section v-if="cameraStatus !== 'ready' || !motionReady" class="camera-callout panel" aria-live="polite">
       <div>
         <p class="eyebrow">Veille et présence</p>
-        <h2>{{ cameraStatusLabel(cameraStatus) }}</h2>
+        <h2>{{ cameraStatus === 'ready' ? 'Caméra active · flux obtenu' : cameraStatusLabel(cameraStatus) }}</h2>
         <p>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }} La veille tactile reste disponible après {{ inactivitySeconds }} secondes.</p>
         <p class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</p>
         <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <div class="camera-callout-actions">
-        <button v-if="cameraStatus !== 'requesting'" class="button button-primary" type="button" @click="activateCamera">Activer la caméra</button>
+        <button v-if="cameraStatus === 'ready' && !motionReady" class="button button-primary" type="button" @click="restartCamera">Relancer la caméra</button>
+        <button v-else-if="cameraStatus !== 'requesting'" class="button button-primary" type="button" @click="activateCamera">Activer la caméra</button>
         <button v-else class="button button-secondary" type="button" disabled>Autorisation en cours…</button>
         <a v-if="cameraStatus === 'unsupported'" class="button button-secondary" :href="browserUrl" target="_blank" rel="noreferrer">Ouvrir dans Safari</a>
         <button class="button button-secondary" type="button" @click="wakeScreen('Test manuel')">Tester le réveil</button>
@@ -168,6 +190,10 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .status-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); font-size: .78rem; white-space: nowrap; }
 .status-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 .75rem var(--color-accent); }
 .version-badge { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .45rem .65rem; border: 1px solid rgba(114, 226, 190, .35); border-radius: .7rem; color: var(--color-accent); background: rgba(114, 226, 190, .08); font-size: .78rem; font-weight: 800; }
+.theme-badge { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .45rem .65rem; border: 1px solid var(--color-border); border-radius: .7rem; color: var(--color-muted); background: rgba(0,0,0,.12); font-size: .75rem; white-space: nowrap; }
+.night-badge { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .45rem .65rem; border: 1px solid rgba(139, 227, 255, .35); border-radius: .7rem; color: #bdefff; background: rgba(9, 20, 36, .55); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.app-shell.is-night { --color-background: #030812; --color-surface: rgba(8, 21, 34, .9); --color-border: rgba(164, 205, 225, .2); --color-text: #e7f2f6; --color-muted: #9eb4bf; --color-accent: #8bdcff; }
+.app-shell.is-night .dashboard-glow { opacity: .28; }
 .camera-callout { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: 1440px; margin: -1.5rem auto 1.5rem; }
 .camera-callout h2 { margin: .2rem 0 .35rem; font-size: 1.15rem; }
 .camera-callout p:not(.eyebrow) { max-width: 760px; margin: 0; color: var(--color-muted); line-height: 1.5; }
@@ -182,7 +208,7 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .sun-times small { color: var(--color-muted); }
 .sun-times strong { font-size: 1.55rem; }
 .sun-caption { margin: 0; font-size: .8rem; }
-.camera-preview { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.camera-preview { position: fixed; right: 0; bottom: 0; z-index: 2; width: 2px; height: 2px; opacity: .02; pointer-events: none; object-fit: cover; }
 .app-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; color: var(--color-muted); font-size: .78rem; }
 .app-footer a { color: var(--color-accent); }
 .sleep-veil { position: fixed; z-index: 50; inset: 0; display: grid; place-content: center; gap: .75rem; width: 100%; border: 0; color: #8b9aa5; background: #020508; cursor: pointer; font: inherit; letter-spacing: .04em; }
@@ -192,5 +218,5 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .veil-enter-from, .veil-leave-to { opacity: 0; }
 @media (max-width: 760px) { .topbar { flex-direction: column; } .topbar-actions { width: 100%; justify-content: space-between; } .dashboard-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .camera-callout { align-items: stretch; flex-direction: column; margin-top: -1rem; } .camera-callout-actions { display: grid; grid-template-columns: 1fr 1fr; } }
-@media (max-width: 450px) { .app-shell { padding: 1rem; } .status-pill { max-width: 210px; overflow: hidden; text-overflow: ellipsis; } .app-footer { flex-direction: column; } }
+@media (max-width: 450px) { .app-shell { padding: 1rem; } .status-pill { max-width: 210px; overflow: hidden; text-overflow: ellipsis; } .app-footer { flex-direction: column; } .theme-badge, .night-badge { display: none; } }
 </style>

@@ -113,6 +113,42 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     return luminance
   }
 
+  function videoDiagnostic(video: HTMLVideoElement, mediaStream: MediaStream, playbackError: string | null): string {
+    const track = mediaStream.getVideoTracks()[0]
+    const currentTime = Number.isFinite(video.currentTime) ? video.currentTime.toFixed(2) : 'NaN'
+    return `VideoReadinessTimeout: readyState ${video.readyState}, paused ${video.paused}, currentTime ${currentTime}, track ${track?.readyState ?? 'unknown'}${playbackError ? `, ${playbackError}` : ''}`
+  }
+
+  async function makeVideoReady(video: HTMLVideoElement, mediaStream: MediaStream): Promise<{ ready: boolean; playbackError: string | null }> {
+    let playbackError: string | null = null
+    const playVideo = () => {
+      try {
+        void video.play().catch((error: unknown) => {
+          const errorName = error instanceof Error && error.name ? error.name : 'PlaybackError'
+          const errorText = error instanceof Error && error.message ? `: ${error.message}` : ''
+          playbackError = `${errorName}${errorText}`
+        })
+      } catch (error) {
+        playbackError = error instanceof Error ? `${error.name}: ${error.message}` : 'PlaybackError'
+      }
+    }
+
+    playVideo()
+    if (await waitForVideoReadiness(video)) return { ready: true, playbackError: null }
+
+    // Safari can expose metadata while the original attachment never advances
+    // to current data. Reattach the same live stream and retry playback once.
+    video.srcObject = null
+    await Promise.resolve()
+    video.srcObject = mediaStream
+    video.muted = true
+    video.autoplay = true
+    video.playsInline = true
+    video.setAttribute('webkit-playsinline', '')
+    playVideo()
+    return { ready: await waitForVideoReadiness(video), playbackError }
+  }
+
   function inspectMotion() {
     const video = options.videoElement.value
     if (!video) {
@@ -183,17 +219,13 @@ export function useScreenWake(options: UseScreenWakeOptions) {
       video.muted = true
       video.autoplay = true
       video.playsInline = true
+      video.setAttribute('webkit-playsinline', '')
       cameraStatus.value = 'ready'
       // The stream is already obtained. Safari may delay play() or media events;
       // neither should leave the UI stuck in "requesting".
-      void video.play().catch((error: unknown) => {
-        const errorName = error instanceof Error && error.name ? error.name : 'PlaybackError'
-        const errorText = error instanceof Error && error.message ? `: ${error.message}` : ''
-        cameraErrorMessage.value = `${errorName}${errorText}`
-      })
-      const videoReady = await waitForVideoReadiness(video)
-      if (!videoReady) {
-        cameraErrorMessage.value = 'VideoReadinessTimeout: flux obtenu, première frame vidéo encore indisponible'
+      const readiness = await makeVideoReady(video, stream)
+      if (!readiness.ready) {
+        cameraErrorMessage.value = videoDiagnostic(video, stream, readiness.playbackError)
       }
       inspectMotion()
     } catch (error) {

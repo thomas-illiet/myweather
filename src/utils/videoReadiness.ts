@@ -6,11 +6,12 @@ export interface VideoReadinessTarget {
   removeEventListener(type: string, listener: () => void): void
 }
 
-export const HAVE_METADATA = 1
+export const HAVE_CURRENT_DATA = 2
 export const VIDEO_READY_TIMEOUT_MS = 1500
+const VIDEO_POLL_INTERVAL_MS = 100
 
 export function isVideoFrameReady(video: VideoReadinessTarget): boolean {
-  return video.readyState >= HAVE_METADATA && video.videoWidth > 0 && video.videoHeight > 0
+  return video.readyState >= HAVE_CURRENT_DATA && video.videoWidth > 0 && video.videoHeight > 0
 }
 
 export function waitForVideoReadiness(
@@ -23,6 +24,7 @@ export function waitForVideoReadiness(
     let settled = false
     const cleanup = () => {
       clearTimeout(timeout)
+      clearInterval(poll)
       video.removeEventListener('loadedmetadata', onReady)
       video.removeEventListener('canplay', onReady)
       video.removeEventListener('error', onError)
@@ -38,9 +40,14 @@ export function waitForVideoReadiness(
     }
     const onError = () => finish(false)
     const timeout = setTimeout(() => finish(false), timeoutMs)
+    const poll = setInterval(onReady, VIDEO_POLL_INTERVAL_MS)
 
     video.addEventListener('loadedmetadata', onReady)
     video.addEventListener('canplay', onReady)
     video.addEventListener('error', onError)
+    const requestVideoFrameCallback = (video as VideoReadinessTarget & {
+      requestVideoFrameCallback?: (callback: () => void) => number
+    }).requestVideoFrameCallback
+    if (requestVideoFrameCallback) requestVideoFrameCallback.call(video, onReady)
   })
 }

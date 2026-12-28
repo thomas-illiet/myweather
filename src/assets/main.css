@@ -18,6 +18,19 @@ html, body, #app { min-width: 320px; min-height: 100%; margin: 0; }
 body { min-height: 100svh; background: var(--color-background); }
 button, input { font: inherit; }
 .panel { padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--color-border); border-radius: 1.35rem; background: var(--color-surface); box-shadow: 0 1rem 3rem rgba(0, 0, 0, .13); backdrop-filter: blur(14px); }
+.app-shell::before { position: absolute; z-index: 0; inset: 0; background-image: radial-gradient(circle at 12% 18%, rgba(114,226,190,.08) 0 1px, transparent 1px), radial-gradient(circle at 84% 72%, rgba(97,183,235,.08) 0 1px, transparent 1px); background-size: 34px 34px, 52px 52px; content: ''; opacity: .8; pointer-events: none; }
+.theme-winter { --color-background: #081522; --color-surface: rgba(15, 41, 58, .82); --color-border: rgba(169, 220, 244, .24); --color-text: #f3fbff; --color-muted: #b4cbd6; --color-accent: #8be3ff; --color-primary: #b6ddff; }
+.theme-winter::before { background-image: radial-gradient(circle at 18% 22%, rgba(217,245,255,.55) 0 1px, transparent 2px), radial-gradient(circle at 78% 68%, rgba(139,227,255,.25) 0 2px, transparent 3px); background-size: 28px 28px, 46px 46px; }
+.theme-stpatrick { --color-background: #071a13; --color-surface: rgba(14, 46, 31, .84); --color-border: rgba(157, 231, 120, .25); --color-text: #f4fff1; --color-muted: #b9d1ba; --color-accent: #9bea73; --color-primary: #c6f59b; }
+.theme-stpatrick::before { background-image: radial-gradient(ellipse at 18% 26%, rgba(155,234,115,.18) 0 8px, transparent 9px), radial-gradient(ellipse at 78% 70%, rgba(255,255,255,.07) 0 5px, transparent 6px); background-size: 48px 48px, 72px 72px; }
+.theme-spring { --color-background: #1b1420; --color-surface: rgba(53, 31, 57, .82); --color-border: rgba(244, 180, 218, .28); --color-text: #fff7fc; --color-muted: #d7baca; --color-accent: #ff9fca; --color-primary: #ffd0e5; }
+.theme-spring::before { background-image: radial-gradient(circle at 25% 24%, rgba(255,159,202,.3) 0 5px, transparent 6px), radial-gradient(circle at 75% 72%, rgba(183,238,167,.22) 0 4px, transparent 5px); background-size: 58px 58px, 42px 42px; }
+.theme-summer { --color-background: #14200e; --color-surface: rgba(37, 57, 22, .82); --color-border: rgba(255, 222, 119, .28); --color-text: #fffceb; --color-muted: #d4d0a9; --color-accent: #ffe083; --color-primary: #fff1ad; }
+.theme-summer::before { background-image: radial-gradient(circle at 80% 18%, rgba(255,224,131,.24) 0 22px, transparent 23px), linear-gradient(135deg, transparent 48%, rgba(255,255,255,.035) 49% 51%, transparent 52%); background-size: 100% 100%, 32px 32px; }
+.theme-autumn { --color-background: #21130f; --color-surface: rgba(58, 31, 22, .84); --color-border: rgba(255, 179, 90, .28); --color-text: #fff7ef; --color-muted: #d7b9a2; --color-accent: #ffb35a; --color-primary: #ffd19a; }
+.theme-autumn::before { background-image: radial-gradient(ellipse at 20% 28%, rgba(255,179,90,.22) 0 7px, transparent 8px), radial-gradient(ellipse at 76% 74%, rgba(210,88,48,.22) 0 9px, transparent 10px); background-size: 44px 44px, 64px 64px; }
+.theme-newyear { --color-background: #101027; --color-surface: rgba(28, 29, 68, .84); --color-border: rgba(247, 208, 106, .3); --color-text: #fbf8ff; --color-muted: #c0bad2; --color-accent: #f7d06a; --color-primary: #ffe8a3; }
+.theme-newyear::before { background-image: radial-gradient(circle at 18% 26%, rgba(247,208,106,.7) 0 1px, transparent 2px), radial-gradient(circle at 75% 70%, rgba(180,167,255,.5) 0 1px, transparent 2px); background-size: 24px 24px, 38px 38px; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .section-heading h2 { margin: .15rem 0 0; font-size: 1.25rem; letter-spacing: -.02em; }
 .eyebrow { margin: 0; color: var(--color-accent); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }

@@ -10,6 +10,8 @@ Tableau de bord météo ambiant conçu pour un iPad placé à l’entrée. L’i
 - Réveil par interaction sur la page ou par détection de mouvement locale dans le flux caméra.
 - Test manuel du réveil et mode utilisable sans caméra.
 - Progressive Web App installable depuis Safari sur l’écran d’accueil, avec un shell hors ligne limité aux fichiers statiques.
+- Thèmes visuels classiques, saisonniers et événementiels, sélectionnables manuellement ou automatiquement selon la date.
+- Mode jour/nuit clair, sombre ou automatique selon le lever et le coucher du soleil Open-Meteo.
 
 ## Caméra et limites iPad/Safari
 
@@ -20,6 +22,12 @@ Safari/iPadOS exige une page servie en HTTPS (ou `localhost`) et l’autorisatio
 Le bandeau de caméra affiche le diagnostic local (HTTPS, présence de `mediaDevices/getUserMedia`, mode Safari ou PWA autonome et exception retournée). Si l’API caméra est absente dans le mode autonome, utilisez « Ouvrir dans Safari » puis réessayez : une page web ne peut pas créer cette API elle-même. La version courante est affichée discrètement dans le pied de page, par exemple `v0.1.0`.
 
 La détection n’est pas une reconnaissance de personne : c’est une estimation locale de présence/mouvement. Elle compare la scène de référence capturée au début de la veille, retire les changements uniformes de luminosité et affiche des métriques de bruit/zone modifiée dans les réglages. Une silhouette immobile apparue pendant la veille peut ainsi réveiller l’écran.
+
+## Thèmes
+
+Dans « Réglages », choisissez une ambiance manuelle ou le mode automatique. Les thèmes disponibles sont Classique, Noël / hiver, Saint-Patrick, Printemps / Pâques, Été, Automne / Halloween et Nouvel An. Le choix est mémorisé localement dans le navigateur. Les décorations sont des motifs CSS légers, sans image distante ni dépendance ; le contraste du texte et des contrôles reste piloté par les variables de couleur du thème.
+
+Le mode jour/nuit est indépendant des thèmes saisonniers : choisissez Clair, Sombre ou Automatique. En automatique, l’interface s’assombrit selon les horaires de lever/coucher fournis par Open-Meteo. Ce mode ne désactive ni la caméra, ni la détection locale, ni la veille présence.
 
 ## Développement local
 

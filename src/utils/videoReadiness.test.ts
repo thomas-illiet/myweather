@@ -27,7 +27,7 @@ describe('attente bornée du flux vidéo', () => {
   it('devient prête dès que metadata et dimensions sont disponibles', async () => {
     const video = new FakeVideo()
     const readiness = waitForVideoReadiness(video, 100)
-    video.readyState = 1
+    video.readyState = 2
     video.videoWidth = 320
     video.videoHeight = 180
     video.emit('loadedmetadata')

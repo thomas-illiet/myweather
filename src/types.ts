@@ -54,3 +54,7 @@ export interface MotionMetrics {
   changedPixelRatio: number
   noiseFloor: number
 }
+
+export type ThemeKey = 'default' | 'winter' | 'stpatrick' | 'spring' | 'summer' | 'autumn' | 'newyear'
+export type ThemeMode = 'manual' | 'automatic'
+export type NightMode = 'light' | 'dark' | 'automatic'
