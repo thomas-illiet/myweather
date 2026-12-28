@@ -2,6 +2,7 @@ import { onMounted, onUnmounted, readonly, shallowRef, watch, type Ref } from 'v
 
 import type { CameraDiagnostics, CameraStatus } from '@/types'
 import { isMotionDetected, measureLuminanceDifference } from '@/utils/motion'
+import { waitForVideoReadiness } from '@/utils/videoReadiness'
 
 interface UseScreenWakeOptions {
   inactivitySeconds: Ref<number>
@@ -11,7 +12,6 @@ interface UseScreenWakeOptions {
 }
 
 const SAMPLE_INTERVAL_MS = 450
-const VIDEO_READY_TIMEOUT_MS = 5000
 
 function readCameraDiagnostics(): CameraDiagnostics {
   const browserNavigator = typeof navigator === 'undefined' ? undefined : navigator
@@ -34,6 +34,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   const cameraDiagnostics = shallowRef<CameraDiagnostics>(readCameraDiagnostics())
   const cameraErrorMessage = shallowRef<string | null>(null)
   const lastMotionAt = shallowRef<Date | null>(null)
+  const motionReady = shallowRef(false)
   const lastWakeReason = shallowRef('')
   let inactivityTimer: ReturnType<typeof setTimeout> | undefined
   let motionTimer: ReturnType<typeof setTimeout> | undefined
@@ -68,6 +69,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     if (motionTimer) clearTimeout(motionTimer)
     motionTimer = undefined
     previousFrame = undefined
+    motionReady.value = false
   }
 
   function stopCamera() {
@@ -119,40 +121,8 @@ export function useScreenWake(options: UseScreenWakeOptions) {
       }
     }
     previousFrame = luminance
+    motionReady.value = true
     motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
-  }
-
-  function waitForVideoReady(video: HTMLVideoElement): Promise<void> {
-    if (
-      video.readyState >= HTMLMediaElement.HAVE_METADATA
-      && video.videoWidth > 0
-      && video.videoHeight > 0
-    ) return Promise.resolve()
-
-    return new Promise((resolve, reject) => {
-      const timeout = window.setTimeout(() => {
-        cleanup()
-        reject(new Error('Le flux vidéo n’a pas fourni de dimensions'))
-      }, VIDEO_READY_TIMEOUT_MS)
-      const onReady = () => {
-        if (video.videoWidth === 0 || video.videoHeight === 0) return
-        cleanup()
-        resolve()
-      }
-      const onError = () => {
-        cleanup()
-        reject(new Error('Le flux vidéo a signalé une erreur'))
-      }
-      const cleanup = () => {
-        window.clearTimeout(timeout)
-        video.removeEventListener('loadedmetadata', onReady)
-        video.removeEventListener('canplay', onReady)
-        video.removeEventListener('error', onError)
-      }
-      video.addEventListener('loadedmetadata', onReady)
-      video.addEventListener('canplay', onReady)
-      video.addEventListener('error', onError)
-    })
   }
 
   async function startCamera() {
@@ -181,9 +151,20 @@ export function useScreenWake(options: UseScreenWakeOptions) {
       if (!video) throw new Error('Aperçu caméra indisponible')
       video.srcObject = stream
       video.muted = true
-      await video.play()
-      await waitForVideoReady(video)
+      video.autoplay = true
+      video.playsInline = true
       cameraStatus.value = 'ready'
+      // The stream is already obtained. Safari may delay play() or media events;
+      // neither should leave the UI stuck in "requesting".
+      void video.play().catch((error: unknown) => {
+        const errorName = error instanceof Error && error.name ? error.name : 'PlaybackError'
+        const errorText = error instanceof Error && error.message ? `: ${error.message}` : ''
+        cameraErrorMessage.value = `${errorName}${errorText}`
+      })
+      const videoReady = await waitForVideoReadiness(video)
+      if (!videoReady) {
+        cameraErrorMessage.value = 'VideoReadinessTimeout: flux obtenu, première frame vidéo encore indisponible'
+      }
       inspectMotion()
     } catch (error) {
       const errorName = error instanceof Error && error.name ? error.name : 'UnknownError'
@@ -224,6 +205,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     cameraDiagnostics: readonly(cameraDiagnostics),
     cameraErrorMessage: readonly(cameraErrorMessage),
     lastMotionAt: readonly(lastMotionAt),
+    motionReady: readonly(motionReady),
     lastWakeReason: readonly(lastWakeReason),
     wakeScreen,
     startCamera,

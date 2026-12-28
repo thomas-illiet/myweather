@@ -9,6 +9,7 @@ defineProps<{
   cameraErrorMessage: string | null
   browserUrl: string
   lastMotionAt: Date | null
+  motionReady: boolean
   inactivitySeconds: number
 }>()
 
@@ -35,7 +36,7 @@ const emit = defineEmits<{
         <small>{{ cameraStatusLabel(cameraStatus) }}</small>
         <small>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }}</small>
         <small class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</small>
-        <small v-if="cameraStatus === 'ready'" class="camera-diagnostics">Dernier mouvement : {{ lastMotionAt ? formatUpdatedAt(lastMotionAt) : 'aucun depuis l’activation' }}</small>
+        <small v-if="cameraStatus === 'ready'" class="camera-diagnostics">{{ motionReady ? 'Analyse vidéo active' : 'Flux obtenu · première frame en attente' }} · dernier mouvement : {{ lastMotionAt ? formatUpdatedAt(lastMotionAt) : 'aucun' }}</small>
         <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <button v-if="cameraStatus !== 'ready' && cameraStatus !== 'requesting'" class="button button-primary full-width" type="button" @click="emit('enable-camera')">Activer la caméra</button>

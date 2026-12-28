@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
 
 import ForecastStrip from '@/components/ForecastStrip.vue'
 import SettingsPanel from '@/components/SettingsPanel.vue'
@@ -15,7 +15,7 @@ const cameraEnabled = shallowRef(false)
 const inactivitySeconds = shallowRef(180)
 const showSettings = shallowRef(false)
 
-const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotionAt, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
+const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotionAt, motionReady, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
   inactivitySeconds,
   cameraEnabled,
   videoElement: cameraPreview,
@@ -24,8 +24,10 @@ const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotio
 const locationLabel = computed(() => snapshot.value?.location.name || 'Villeneuve-la-Garenne')
 const appVersion = __APP_VERSION__
 const browserUrl = typeof window === 'undefined' ? '' : window.location.href
+const serviceWorkerUpdateAvailable = shallowRef(false)
 const statusLabel = computed(() => {
-  if (cameraStatus.value === 'ready') return `Détection locale active · veille ${inactivitySeconds.value} s`
+  if (cameraStatus.value === 'ready' && motionReady.value) return `Détection locale active · veille ${inactivitySeconds.value} s`
+  if (cameraStatus.value === 'ready') return `Caméra active · flux obtenu · veille ${inactivitySeconds.value} s`
   if (cameraStatus.value === 'requesting') return 'Autorisation caméra en cours…'
   return `Caméra inactive · veille tactile après ${inactivitySeconds.value} s`
 })
@@ -45,7 +47,18 @@ watch(inactivitySeconds, (value) => {
 
 onMounted(() => {
   readStoredSettings()
+  window.addEventListener('myweather:sw-updated', onServiceWorkerUpdate)
 })
+
+onUnmounted(() => window.removeEventListener('myweather:sw-updated', onServiceWorkerUpdate))
+
+function onServiceWorkerUpdate() {
+  serviceWorkerUpdateAvailable.value = true
+}
+
+function reloadForUpdate() {
+  window.location.reload()
+}
 
 function activateCamera() {
   cameraEnabled.value = true
@@ -69,6 +82,7 @@ function disableCamera() {
       </div>
       <div class="topbar-actions">
         <span class="status-pill"><span class="status-dot"></span>{{ statusLabel }}</span>
+        <span class="version-badge">v{{ appVersion }}</span>
         <button class="button button-secondary" type="button" @click="showSettings = !showSettings">Réglages</button>
       </div>
     </header>
@@ -79,6 +93,7 @@ function disableCamera() {
       :camera-diagnostics="cameraDiagnostics"
       :camera-error-message="cameraErrorMessage"
       :last-motion-at="lastMotionAt"
+      :motion-ready="motionReady"
       :browser-url="browserUrl"
       :inactivity-seconds="inactivitySeconds"
       @enable-camera="activateCamera"
@@ -104,6 +119,11 @@ function disableCamera() {
       </div>
     </section>
 
+    <aside v-if="serviceWorkerUpdateAvailable" class="update-callout panel" aria-live="polite">
+      <span>Une nouvelle version est disponible.</span>
+      <button class="button button-primary" type="button" @click="reloadForUpdate">Recharger</button>
+    </aside>
+
     <div class="dashboard-grid">
       <WeatherCard :weather="snapshot?.current ?? null" :is-loading="isLoading" :error-message="errorMessage" @refresh="refresh" />
       <section class="sun-card panel" aria-label="Lever et coucher du soleil">
@@ -124,7 +144,7 @@ function disableCamera() {
       <span>Actualisé à {{ formatUpdatedAt(lastUpdated) }} · v{{ appVersion }}</span>
     </footer>
 
-    <video ref="cameraPreview" class="camera-preview" aria-hidden="true" playsinline muted></video>
+    <video ref="cameraPreview" class="camera-preview" aria-hidden="true" autoplay playsinline muted></video>
 
     <Transition name="veil">
       <button v-if="isDimmed" class="sleep-veil" type="button" aria-label="Réactiver l’écran" @click="wakeScreen('Réveil manuel')">
@@ -146,10 +166,12 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .topbar-actions { display: flex; align-items: center; gap: .75rem; padding-top: .5rem; }
 .status-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); font-size: .78rem; white-space: nowrap; }
 .status-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 .75rem var(--color-accent); }
+.version-badge { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .45rem .65rem; border: 1px solid rgba(114, 226, 190, .35); border-radius: .7rem; color: var(--color-accent); background: rgba(114, 226, 190, .08); font-size: .78rem; font-weight: 800; }
 .camera-callout { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: 1440px; margin: -1.5rem auto 1.5rem; }
 .camera-callout h2 { margin: .2rem 0 .35rem; font-size: 1.15rem; }
 .camera-callout p:not(.eyebrow) { max-width: 760px; margin: 0; color: var(--color-muted); line-height: 1.5; }
 .camera-callout-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.update-callout { position: sticky; z-index: 10; bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 1440px; margin: 1rem auto; border-color: rgba(114, 226, 190, .45); color: var(--color-text); }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(290px, .75fr); gap: 1rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
 .sun-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 270px; }
 .sun-times { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }

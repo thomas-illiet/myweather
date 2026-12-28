@@ -40,7 +40,7 @@ Au premier lancement, utilisez le bouton « Activer la caméra » visible dans l
 
 Dans Safari sur iPad, ouvrez l’URL publiée, utilisez **Partager → Sur l’écran d’accueil**, puis validez. L’application utilise un manifest avec `display: standalone`, les métadonnées Apple et des icônes adaptées. Une fois lancée depuis l’écran d’accueil, elle s’affiche comme une application sans la barre Safari ; cela ne garantit pas un plein écran matériel permanent et iPadOS peut suspendre une page en arrière-plan.
 
-Le service worker conserve uniquement le shell local (HTML, JavaScript/CSS générés, manifest et icônes). Les appels météo Open-Meteo restent réseau et ne sont pas mis en cache par ce service worker, afin d’éviter d’afficher silencieusement des données météo périmées.
+Le service worker conserve uniquement le shell local (HTML, JavaScript/CSS générés, manifest et icônes). Les navigations HTML et le manifest sont récupérés en réseau en priorité, les assets hashés peuvent rester en cache, et les appels météo Open-Meteo restent réseau. GitHub Pages ne permet pas de définir des headers HTTP arbitraires depuis ce dépôt ; si Safari conserve encore une ancienne version, rechargez la page ou fermez/réouvrez la PWA.
 
 ## Déploiement GitHub Pages
 

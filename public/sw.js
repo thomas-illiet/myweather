@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myweather-shell-v2'
+const CACHE_NAME = 'myweather-shell-v3'
 const BASE_PATH = new URL('./', self.registration.scope).pathname
 const SHELL_FILES = [
   BASE_PATH,
@@ -17,9 +17,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
       keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
-    )),
+    )).then(() => self.clients.claim()).then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((clients) => clients.forEach((client) => client.postMessage({ type: 'MYWEATHER_UPDATED' }))),
   )
-  self.clients.claim()
 })
 
 self.addEventListener('fetch', (event) => {
@@ -29,7 +29,26 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(`${BASE_PATH}index.html`)),
+      fetch(new Request(request, { cache: 'no-store' })).then((response) => {
+        if (response.ok) {
+          const copy = response.clone()
+          void caches.open(CACHE_NAME).then((cache) => cache.put(`${BASE_PATH}index.html`, copy))
+        }
+        return response
+      }).catch(() => caches.match(`${BASE_PATH}index.html`)),
+    )
+    return
+  }
+
+  if (url.pathname === `${BASE_PATH}manifest.webmanifest` || url.pathname === `${BASE_PATH}sw.js`) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' })).then((response) => {
+        if (response.ok) {
+          const copy = response.clone()
+          void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+        }
+        return response
+      }).catch(() => caches.match(request)),
     )
     return
   }

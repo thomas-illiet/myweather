@@ -10,6 +10,14 @@ if ('serviceWorker' in navigator) {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
       scope: import.meta.env.BASE_URL,
       updateViaCache: 'none',
-    }).then((registration) => registration.update())
+    }).then((registration) => {
+      void registration.update()
+    })
+  })
+
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.type === 'MYWEATHER_UPDATED' && navigator.serviceWorker.controller) {
+      window.dispatchEvent(new Event('myweather:sw-updated'))
+    }
   })
 }
