@@ -49,20 +49,21 @@ const dailyVisible = computed(() => props.daily.slice(0, 5))
 <style scoped>
 .section-heading-wide { margin-bottom: 1rem; }
 .section-heading-wide > .muted { align-self: end; }
-.hourly-row { display: grid; grid-template-columns: repeat(8, minmax(100px, 1fr)); gap: .75rem; overflow-x: auto; padding-bottom: .4rem; }
-.forecast-card { display: grid; justify-items: center; gap: .55rem; min-height: 170px; padding: 1rem .7rem; text-align: center; }
+.hourly-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .55rem; padding-bottom: .2rem; }
+.forecast-card { display: grid; justify-items: center; gap: .4rem; min-width: 0; min-height: 150px; padding: .75rem .45rem; text-align: center; }
 .forecast-card-current { border-color: rgba(114, 226, 190, .65); background: rgba(114, 226, 190, .1); }
 .forecast-time { margin: 0; color: var(--color-muted); font-size: .8rem; }
 .forecast-icon { font-size: 2rem; line-height: 1; }
 .forecast-card > strong { font-size: 1.5rem; }
 .rain-chance { color: var(--color-accent); font-size: .75rem; }
-.daily-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: .8rem; margin-top: 1rem; }
-.daily-card { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: 1rem; border-top: 1px solid var(--color-border); }
+.daily-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin-top: .75rem; }
+.daily-card { display: flex; align-items: center; justify-content: space-between; gap: .4rem; min-width: 0; padding: .7rem; border-top: 1px solid var(--color-border); }
 .daily-card > div { display: grid; gap: .25rem; min-width: 0; }
 .daily-card > div > strong { text-transform: capitalize; }
 .daily-card > div > span { overflow: hidden; color: var(--color-muted); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
 .daily-card > strong { white-space: nowrap; }
 .min-temperature { color: var(--color-muted); font-weight: 500; }
 .loading-state { padding: 2rem; color: var(--color-muted); text-align: center; }
-@media (max-width: 800px) { .hourly-row { grid-template-columns: repeat(8, 110px); } .daily-row { grid-template-columns: repeat(5, 160px); overflow-x: auto; } }
+@media (max-width: 800px) { .hourly-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } .daily-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } .forecast-card { min-height: 125px; } .forecast-card > strong { font-size: 1.2rem; } .forecast-icon { font-size: 1.6rem; } }
+@media (max-height: 850px) and (orientation: landscape) { .section-heading-wide { margin-bottom: .5rem; } .forecast-card { min-height: 112px; padding: .5rem .3rem; } .daily-card { padding: .5rem; } .forecast-card > strong { font-size: 1.15rem; } .forecast-icon { font-size: 1.4rem; } }
 </style>

@@ -16,6 +16,7 @@ defineProps<{
   manualTheme: ThemeKey
   nightMode: NightMode
   inactivitySeconds: number
+  decorationsEnabled: boolean
 }>()
 
 const emit = defineEmits<{
@@ -26,6 +27,8 @@ const emit = defineEmits<{
   'update:themeMode': [value: ThemeMode]
   'update:manualTheme': [value: ThemeKey]
   'update:nightMode': [value: NightMode]
+  'update:decorationsEnabled': [value: boolean]
+  'refresh-weather': []
   'test-wake': []
   close: []
 }>()
@@ -33,7 +36,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <aside class="settings panel" aria-labelledby="settings-title">
+  <aside class="settings panel" role="dialog" aria-labelledby="settings-title">
     <div class="section-heading">
       <div><p class="eyebrow">Réglages</p><h2 id="settings-title">Veille de l’écran</h2></div>
       <button class="icon-button" type="button" aria-label="Fermer les réglages" @click="emit('close')">×</button>
@@ -77,13 +80,20 @@ const emit = defineEmits<{
         <option value="dark">Sombre</option>
       </select>
     </div>
-    <button class="button button-primary full-width" type="button" @click="emit('test-wake')">Tester le réveil</button>
+    <label class="decorations-toggle" for="decorations-enabled">
+      <span><strong>Décorations animées</strong><small>Flocons, fleurs, feuilles ou confettis selon le thème</small></span>
+      <input id="decorations-enabled" type="checkbox" :checked="decorationsEnabled" @change="emit('update:decorationsEnabled', ($event.target as HTMLInputElement).checked)" />
+    </label>
+    <div class="menu-actions">
+      <button class="button button-secondary full-width" type="button" @click="emit('refresh-weather')">Actualiser la météo</button>
+      <button class="button button-primary full-width" type="button" @click="emit('test-wake')">Tester le réveil tactile</button>
+    </div>
     <p class="settings-note">La caméra est facultative. Les images restent dans la page, ne sont ni enregistrées ni envoyées.</p>
   </aside>
 </template>
 
 <style scoped>
-.settings { position: absolute; z-index: 20; top: max(5rem, calc(env(safe-area-inset-top) + 4rem)); right: max(1rem, env(safe-area-inset-right)); width: min(390px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem)); max-height: calc(100svh - env(safe-area-inset-top) - 6rem); overflow: auto; padding: 1.25rem; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.35); }
+.settings { position: fixed; z-index: 20; top: max(5rem, calc(env(safe-area-inset-top) + 4rem)); right: max(1rem, env(safe-area-inset-right)); width: min(390px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem)); max-height: calc(100dvh - env(safe-area-inset-top) - 6rem); overflow: auto; padding: 1.25rem; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.35); }
 .settings-intro, .settings-note { color: var(--color-muted); font-size: .9rem; line-height: 1.5; }
 .camera-control, .field-row { display: grid; gap: .75rem; padding: 1rem 0; border-top: 1px solid var(--color-border); }
 .camera-control-copy { display: grid; gap: .25rem; }
@@ -98,6 +108,11 @@ const emit = defineEmits<{
 .theme-control select { width: 100%; padding: .65rem .7rem; border: 1px solid var(--color-border); border-radius: .65rem; color: var(--color-text); background: rgba(0,0,0,.2); }
 .icon-button { border: 0; color: var(--color-muted); background: transparent; cursor: pointer; font-size: 2rem; line-height: 1; }
 .full-width { width: 100%; }
+.decorations-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--color-border); }
+.decorations-toggle span { display: grid; gap: .25rem; }
+.decorations-toggle small { color: var(--color-muted); }
+.decorations-toggle input { width: 1.35rem; height: 1.35rem; accent-color: var(--color-accent); }
+.menu-actions { display: grid; gap: .55rem; padding-top: 1rem; }
 @media (max-width: 860px) and (orientation: portrait) {
   .settings { right: max(.75rem, env(safe-area-inset-right)); left: max(.75rem, env(safe-area-inset-left)); width: auto; max-height: calc(100svh - env(safe-area-inset-top) - 5.5rem); }
 }

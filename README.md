@@ -19,13 +19,15 @@ La caméra est désactivée par défaut. Un bandeau visible et le panneau « Ré
 
 Safari/iPadOS exige une page servie en HTTPS (ou `localhost`) et l’autorisation de l’utilisateur. Le navigateur peut suspendre une page en arrière-plan, et une page web ne peut pas éteindre ni rallumer physiquement le rétroéclairage de l’iPad : la veille implémentée ici est un écran noir superposé. L’utilisation en mode sans caméra reste disponible si la permission est refusée ou si le navigateur ne propose pas `getUserMedia`.
 
-Le bandeau de caméra affiche le diagnostic local (HTTPS, présence de `mediaDevices/getUserMedia`, mode Safari ou PWA autonome et exception retournée). Si l’API caméra est absente dans le mode autonome, utilisez « Ouvrir dans Safari » puis réessayez : une page web ne peut pas créer cette API elle-même. La version courante est affichée dans le bandeau et le pied de page, par exemple `v0.2.0`.
+Le panneau « Actions » affiche le diagnostic local (HTTPS, présence de `mediaDevices/getUserMedia`, mode Safari ou PWA autonome et exception retournée). Si l’API caméra est absente dans le mode autonome, utilisez « Ouvrir cette adresse dans Safari » puis réessayez : une page web ne peut pas créer cette API elle-même. La version courante est affichée dans le pied de page, par exemple `v0.3.0`.
 
 La détection n’est pas une reconnaissance de personne : c’est une estimation locale de présence/mouvement. Elle compare la scène de référence capturée au début de la veille, retire les changements uniformes de luminosité et affiche des métriques de bruit/zone modifiée dans les réglages. Une silhouette immobile apparue pendant la veille peut ainsi réveiller l’écran.
 
 ## Thèmes
 
-Dans « Réglages », choisissez une ambiance manuelle ou le mode automatique. Les thèmes disponibles sont Classique, Noël / hiver, Saint-Patrick, Printemps / Pâques, Été, Automne / Halloween et Nouvel An. Le choix est mémorisé localement dans le navigateur. Les décorations sont des motifs CSS légers, sans image distante ni dépendance ; le contraste du texte et des contrôles reste piloté par les variables de couleur du thème.
+Dans « Actions », choisissez une ambiance manuelle ou le mode automatique. Les thèmes disponibles sont Classique, Noël / hiver, Saint-Patrick, Printemps / Pâques, Été, Automne / Halloween et Nouvel An. Le choix est mémorisé localement dans le navigateur. Le réglage « Décorations animées » active des éléments code-native légers et accessibles : neige pour l’hiver, trèfles et chopes pour la Saint-Patrick, fleurs et œufs pour Pâques, soleil et éléments estivaux, feuilles et citrouilles pour Halloween, confettis et étoiles pour le Nouvel An. Aucun bitmap ni flux distant n’est utilisé; les animations sont désactivées avec `prefers-reduced-motion`.
+
+Le bouton « Actions » regroupe caméra, réveil tactile, mode jour/nuit, thème, décorations, délai de veille et actualisation météo. Le tableau de bord reste fixe dans le viewport iPad, sans défilement de page; seul le panneau d’actions peut défiler si sa hauteur dépasse l’écran.
 
 Le mode jour/nuit est indépendant des thèmes saisonniers : choisissez Clair, Sombre ou Automatique. En automatique, l’interface s’assombrit selon les horaires de lever/coucher fournis par Open-Meteo. Ce mode ne désactive ni la caméra, ni la détection locale, ni la veille présence.
 
