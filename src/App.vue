@@ -180,7 +180,7 @@ function disableCamera() {
 .app-shell { position: relative; width: 100%; height: 100dvh; min-height: 100svh; overflow: hidden; padding: max(.85rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); color: var(--color-text); background: var(--color-background); transition: background .7s ease; }
 .dashboard-glow { position: absolute; z-index: 0; top: -25rem; right: -15rem; width: 55rem; height: 55rem; border-radius: 50%; background: radial-gradient(circle, rgba(89, 182, 232, .18), transparent 68%); pointer-events: none; }
 .topbar, .dashboard-grid, .forecast-section, .app-footer { position: relative; z-index: 1; width: 100%; max-width: 1440px; min-width: 0; margin-right: auto; margin-left: auto; }
-.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: clamp(1rem, 2vw, 1.75rem); }
+.topbar { z-index: 20; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: clamp(1rem, 2vw, 1.75rem); }
 .topbar > div:first-child { min-width: 0; }
 h1 { margin: .15rem 0 .3rem; font-size: clamp(2rem, 4.5vw, 4rem); letter-spacing: -.055em; line-height: .96; }
 .subtitle { margin: 0; color: var(--color-muted); font-size: clamp(.95rem, 1.4vw, 1.15rem); }

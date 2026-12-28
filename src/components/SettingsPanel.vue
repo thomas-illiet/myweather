@@ -93,7 +93,7 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-.settings { position: fixed; z-index: 20; top: max(5rem, calc(env(safe-area-inset-top) + 4rem)); right: max(1rem, env(safe-area-inset-right)); width: min(390px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem)); max-height: calc(100dvh - env(safe-area-inset-top) - 6rem); overflow: auto; padding: 1.25rem; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.35); }
+.settings { position: fixed; z-index: 100; top: max(5rem, calc(env(safe-area-inset-top) + 4rem)); right: max(1rem, env(safe-area-inset-right)); width: min(390px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem)); max-height: calc(100dvh - env(safe-area-inset-top) - 6rem); overflow: auto; padding: 1.25rem; box-shadow: 0 1.5rem 4rem rgba(0,0,0,.35); }
 .settings-intro, .settings-note { color: var(--color-muted); font-size: .9rem; line-height: 1.5; }
 .camera-control, .field-row { display: grid; gap: .75rem; padding: 1rem 0; border-top: 1px solid var(--color-border); }
 .camera-control-copy { display: grid; gap: .25rem; }
