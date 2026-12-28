@@ -7,7 +7,7 @@ createApp(App).mount('#app')
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js?build=${encodeURIComponent(__APP_BUILD_ID__)}`, {
       scope: import.meta.env.BASE_URL,
       updateViaCache: 'none',
     }).then((registration) => {
