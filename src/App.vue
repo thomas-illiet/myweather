@@ -15,7 +15,7 @@ const cameraEnabled = shallowRef(false)
 const inactivitySeconds = shallowRef(180)
 const showSettings = shallowRef(false)
 
-const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
+const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotionAt, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
   inactivitySeconds,
   cameraEnabled,
   videoElement: cameraPreview,
@@ -78,6 +78,7 @@ function disableCamera() {
       :camera-status="cameraStatus"
       :camera-diagnostics="cameraDiagnostics"
       :camera-error-message="cameraErrorMessage"
+      :last-motion-at="lastMotionAt"
       :browser-url="browserUrl"
       :inactivity-seconds="inactivitySeconds"
       @enable-camera="activateCamera"

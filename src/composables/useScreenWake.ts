@@ -1,6 +1,7 @@
 import { onMounted, onUnmounted, readonly, shallowRef, watch, type Ref } from 'vue'
 
 import type { CameraDiagnostics, CameraStatus } from '@/types'
+import { isMotionDetected, measureLuminanceDifference } from '@/utils/motion'
 
 interface UseScreenWakeOptions {
   inactivitySeconds: Ref<number>
@@ -10,6 +11,7 @@ interface UseScreenWakeOptions {
 }
 
 const SAMPLE_INTERVAL_MS = 450
+const VIDEO_READY_TIMEOUT_MS = 5000
 
 function readCameraDiagnostics(): CameraDiagnostics {
   const browserNavigator = typeof navigator === 'undefined' ? undefined : navigator
@@ -31,6 +33,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   const cameraStatus = shallowRef<CameraStatus>('off')
   const cameraDiagnostics = shallowRef<CameraDiagnostics>(readCameraDiagnostics())
   const cameraErrorMessage = shallowRef<string | null>(null)
+  const lastMotionAt = shallowRef<Date | null>(null)
   const lastWakeReason = shallowRef('')
   let inactivityTimer: ReturnType<typeof setTimeout> | undefined
   let motionTimer: ReturnType<typeof setTimeout> | undefined
@@ -77,7 +80,13 @@ export function useScreenWake(options: UseScreenWakeOptions) {
 
   function inspectMotion() {
     const video = options.videoElement.value
-    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || cameraStatus.value !== 'ready') {
+    if (
+      !video
+      || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
+      || video.videoWidth === 0
+      || video.videoHeight === 0
+      || cameraStatus.value !== 'ready'
+    ) {
       motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
       return
     }
@@ -85,29 +94,71 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     motionCanvas.width = 160
     motionCanvas.height = 90
     const context = motionCanvas.getContext('2d', { willReadFrequently: true })
-    if (!context) return
+    if (!context) {
+      motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
+      return
+    }
 
     context.drawImage(video, 0, 0, motionCanvas.width, motionCanvas.height)
     const pixels = context.getImageData(0, 0, motionCanvas.width, motionCanvas.height).data
     const luminance = new Uint8ClampedArray(motionCanvas.width * motionCanvas.height)
-    let difference = 0
     for (let index = 0, pixel = 0; index < pixels.length; index += 4, pixel += 1) {
       const value = Math.round(pixels[index] * 0.299 + pixels[index + 1] * 0.587 + pixels[index + 2] * 0.114)
       luminance[pixel] = value
-      if (previousFrame) difference += Math.abs(value - previousFrame[pixel])
     }
 
     if (previousFrame) {
-      const averageDifference = difference / luminance.length
-      if (averageDifference >= (options.motionThreshold ?? 16)) wakeScreen('Mouvement détecté par la caméra')
+      const measurement = measureLuminanceDifference(previousFrame, luminance)
+      if (measurement && isMotionDetected(measurement, {
+        averageDifference: options.motionThreshold ?? 4,
+        changedPixelRatio: 0.04,
+        strongAverageDifference: 10,
+      })) {
+        lastMotionAt.value = new Date()
+        wakeScreen('Mouvement détecté par la caméra')
+      }
     }
     previousFrame = luminance
     motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
   }
 
+  function waitForVideoReady(video: HTMLVideoElement): Promise<void> {
+    if (
+      video.readyState >= HTMLMediaElement.HAVE_METADATA
+      && video.videoWidth > 0
+      && video.videoHeight > 0
+    ) return Promise.resolve()
+
+    return new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        cleanup()
+        reject(new Error('Le flux vidéo n’a pas fourni de dimensions'))
+      }, VIDEO_READY_TIMEOUT_MS)
+      const onReady = () => {
+        if (video.videoWidth === 0 || video.videoHeight === 0) return
+        cleanup()
+        resolve()
+      }
+      const onError = () => {
+        cleanup()
+        reject(new Error('Le flux vidéo a signalé une erreur'))
+      }
+      const cleanup = () => {
+        window.clearTimeout(timeout)
+        video.removeEventListener('loadedmetadata', onReady)
+        video.removeEventListener('canplay', onReady)
+        video.removeEventListener('error', onError)
+      }
+      video.addEventListener('loadedmetadata', onReady)
+      video.addEventListener('canplay', onReady)
+      video.addEventListener('error', onError)
+    })
+  }
+
   async function startCamera() {
     cameraDiagnostics.value = readCameraDiagnostics()
     cameraErrorMessage.value = null
+    lastMotionAt.value = null
     if (!cameraDiagnostics.value.isSecureContext) {
       cameraStatus.value = 'insecure'
       cameraErrorMessage.value = 'SecurityError: contexte non sécurisé (HTTPS requis)'
@@ -131,6 +182,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
       video.srcObject = stream
       video.muted = true
       await video.play()
+      await waitForVideoReady(video)
       cameraStatus.value = 'ready'
       inspectMotion()
     } catch (error) {
@@ -171,6 +223,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     cameraStatus: readonly(cameraStatus),
     cameraDiagnostics: readonly(cameraDiagnostics),
     cameraErrorMessage: readonly(cameraErrorMessage),
+    lastMotionAt: readonly(lastMotionAt),
     lastWakeReason: readonly(lastWakeReason),
     wakeScreen,
     startCamera,

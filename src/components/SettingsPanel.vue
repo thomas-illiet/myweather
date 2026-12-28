@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { CameraDiagnostics, CameraStatus } from '@/types'
 import { cameraDiagnosticsLabel, cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
+import { formatUpdatedAt } from '@/utils/formatters'
 
 defineProps<{
   cameraStatus: CameraStatus
   cameraDiagnostics: CameraDiagnostics
   cameraErrorMessage: string | null
   browserUrl: string
+  lastMotionAt: Date | null
   inactivitySeconds: number
 }>()
 
@@ -33,6 +35,7 @@ const emit = defineEmits<{
         <small>{{ cameraStatusLabel(cameraStatus) }}</small>
         <small>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }}</small>
         <small class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</small>
+        <small v-if="cameraStatus === 'ready'" class="camera-diagnostics">Dernier mouvement : {{ lastMotionAt ? formatUpdatedAt(lastMotionAt) : 'aucun depuis l’activation' }}</small>
         <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <button v-if="cameraStatus !== 'ready' && cameraStatus !== 'requesting'" class="button button-primary full-width" type="button" @click="emit('enable-camera')">Activer la caméra</button>
