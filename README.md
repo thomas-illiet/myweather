@@ -6,14 +6,14 @@ Tableau de bord météo ambiant conçu pour un iPad placé à l’entrée. L’i
 
 - Géocodage de `Villeneuve-la-Garenne, FR` puis prévisions via [Open-Meteo](https://open-meteo.com/).
 - Actualisation automatique toutes les 15 minutes, avec états de chargement, erreur et nouvelle tentative.
-- Veille visuelle après 120 secondes sans activité (délai réglable de 10 à 600 secondes).
+- Veille visuelle après 180 secondes sans activité (délai réglable de 30 à 600 secondes).
 - Réveil par interaction sur la page ou par détection de mouvement locale dans le flux caméra.
 - Test manuel du réveil et mode utilisable sans caméra.
 - Progressive Web App installable depuis Safari sur l’écran d’accueil, avec un shell hors ligne limité aux fichiers statiques.
 
 ## Caméra et limites iPad/Safari
 
-La caméra est désactivée par défaut. L’activation dans « Réglages » déclenche la demande explicite `getUserMedia`. Le traitement est réalisé dans la page par différence d’images sur un canvas réduit ; aucune image n’est enregistrée, stockée ou envoyée.
+La caméra est désactivée par défaut. Un bandeau visible et le panneau « Réglages » proposent « Activer la caméra » ; ce bouton appelle directement `getUserMedia` dans le geste utilisateur, ce qui est plus fiable avec Safari/iPadOS et une PWA. Le traitement est réalisé dans la page par différence d’images sur un canvas réduit ; aucune image n’est enregistrée, stockée ou envoyée. Si l’accès est refusé ou indisponible, le bouton « Tester le réveil » permet de valider la veille tactile sans faire croire que la présence est détectée.
 
 Safari/iPadOS exige une page servie en HTTPS (ou `localhost`) et l’autorisation de l’utilisateur. Le navigateur peut suspendre une page en arrière-plan, et une page web ne peut pas éteindre ni rallumer physiquement le rétroéclairage de l’iPad : la veille implémentée ici est un écran noir superposé. L’utilisation en mode sans caméra reste disponible si la permission est refusée ou si le navigateur ne propose pas `getUserMedia`.
 
@@ -32,7 +32,7 @@ npm test
 npm run build
 ```
 
-Pour tester la caméra, ouvrez l’URL HTTPS affichée par votre environnement et activez-la volontairement dans le panneau de réglages. Aucun test automatisé n’utilise une caméra réelle.
+Au premier lancement, utilisez le bouton « Activer la caméra » visible dans le bandeau ou dans « Réglages », puis acceptez la demande Safari. Aucun test automatisé n’utilise une caméra réelle.
 
 ## Installation sur iPad
 

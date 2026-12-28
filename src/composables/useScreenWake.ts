@@ -30,7 +30,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     inactivityTimer = setTimeout(() => {
       isDimmed.value = true
       lastWakeReason.value = 'Veille après inactivité'
-    }, Math.max(10, options.inactivitySeconds.value) * 1000)
+    }, Math.max(30, options.inactivitySeconds.value) * 1000)
   }
 
   function wakeScreen(reason = 'Activité détectée') {
@@ -115,9 +115,10 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     }
   }
 
+  // Camera activation is intentionally explicit: Safari/iPadOS is more reliable
+  // when getUserMedia starts directly from the user's click handler.
   watch(options.cameraEnabled, (enabled) => {
-    if (enabled) void startCamera()
-    else stopCamera()
+    if (!enabled) stopCamera()
   })
   watch(options.inactivitySeconds, scheduleDim)
 

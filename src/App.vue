@@ -6,15 +6,16 @@ import SettingsPanel from '@/components/SettingsPanel.vue'
 import WeatherCard from '@/components/WeatherCard.vue'
 import { useScreenWake } from '@/composables/useScreenWake'
 import { useWeather } from '@/composables/useWeather'
+import { cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
 import { formatTime, formatUpdatedAt } from '@/utils/formatters'
 
 const { snapshot, isLoading, errorMessage, lastUpdated, refresh } = useWeather()
 const cameraPreview = useTemplateRef<HTMLVideoElement>('cameraPreview')
 const cameraEnabled = shallowRef(false)
-const inactivitySeconds = shallowRef(120)
+const inactivitySeconds = shallowRef(180)
 const showSettings = shallowRef(false)
 
-const { isDimmed, cameraStatus, lastWakeReason, wakeScreen } = useScreenWake({
+const { isDimmed, cameraStatus, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
   inactivitySeconds,
   cameraEnabled,
   videoElement: cameraPreview,
@@ -22,15 +23,15 @@ const { isDimmed, cameraStatus, lastWakeReason, wakeScreen } = useScreenWake({
 
 const locationLabel = computed(() => snapshot.value?.location.name || 'Villeneuve-la-Garenne')
 const statusLabel = computed(() => {
-  if (cameraStatus.value === 'ready') return 'Détection locale active'
-  if (cameraEnabled.value) return 'Mode caméra à configurer'
-  return 'Veille automatique disponible'
+  if (cameraStatus.value === 'ready') return `Détection locale active · veille ${inactivitySeconds.value} s`
+  if (cameraStatus.value === 'requesting') return 'Autorisation caméra en cours…'
+  return `Caméra inactive · veille tactile après ${inactivitySeconds.value} s`
 })
 
 function readStoredSettings() {
   try {
     const storedDelay = Number(localStorage.getItem('myweather.inactivitySeconds'))
-    if (Number.isFinite(storedDelay)) inactivitySeconds.value = Math.min(600, Math.max(10, storedDelay))
+    if (Number.isFinite(storedDelay)) inactivitySeconds.value = Math.min(600, Math.max(30, storedDelay))
   } catch {
     // Le stockage local est facultatif, notamment en navigation privée.
   }
@@ -40,14 +41,19 @@ watch(inactivitySeconds, (value) => {
   try { localStorage.setItem('myweather.inactivitySeconds', String(value)) } catch { /* facultatif */ }
 })
 
-watch(cameraEnabled, (value) => {
-  try { localStorage.setItem('myweather.cameraEnabled', String(value)) } catch { /* facultatif */ }
-})
-
 onMounted(() => {
   readStoredSettings()
-  try { cameraEnabled.value = localStorage.getItem('myweather.cameraEnabled') === 'true' } catch { /* facultatif */ }
 })
+
+function activateCamera() {
+  cameraEnabled.value = true
+  void startCamera()
+}
+
+function disableCamera() {
+  cameraEnabled.value = false
+  stopCamera()
+}
 </script>
 
 <template>
@@ -67,14 +73,27 @@ onMounted(() => {
 
     <SettingsPanel
       v-if="showSettings"
-      :camera-enabled="cameraEnabled"
       :camera-status="cameraStatus"
       :inactivity-seconds="inactivitySeconds"
-      @update:camera-enabled="cameraEnabled = $event"
+      @enable-camera="activateCamera"
+      @disable-camera="disableCamera"
       @update:inactivity-seconds="inactivitySeconds = $event"
       @test-wake="wakeScreen('Test manuel')"
       @close="showSettings = false"
     />
+
+    <section v-if="cameraStatus !== 'ready'" class="camera-callout panel" aria-live="polite">
+      <div>
+        <p class="eyebrow">Veille et présence</p>
+        <h2>{{ cameraStatusLabel(cameraStatus) }}</h2>
+        <p>{{ cameraStatusHelp(cameraStatus) }} La veille tactile reste disponible après {{ inactivitySeconds }} secondes.</p>
+      </div>
+      <div class="camera-callout-actions">
+        <button v-if="cameraStatus !== 'requesting'" class="button button-primary" type="button" @click="activateCamera">Activer la caméra</button>
+        <button v-else class="button button-secondary" type="button" disabled>Autorisation en cours…</button>
+        <button class="button button-secondary" type="button" @click="wakeScreen('Test manuel')">Tester le réveil</button>
+      </div>
+    </section>
 
     <div class="dashboard-grid">
       <WeatherCard :weather="snapshot?.current ?? null" :is-loading="isLoading" :error-message="errorMessage" @refresh="refresh" />
@@ -118,6 +137,10 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .topbar-actions { display: flex; align-items: center; gap: .75rem; padding-top: .5rem; }
 .status-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); font-size: .78rem; white-space: nowrap; }
 .status-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 .75rem var(--color-accent); }
+.camera-callout { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: 1440px; margin: -1.5rem auto 1.5rem; }
+.camera-callout h2 { margin: .2rem 0 .35rem; font-size: 1.15rem; }
+.camera-callout p:not(.eyebrow) { max-width: 760px; margin: 0; color: var(--color-muted); line-height: 1.5; }
+.camera-callout-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(290px, .75fr); gap: 1rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
 .sun-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 270px; }
 .sun-times { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
@@ -136,5 +159,6 @@ h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spaci
 .veil-enter-active, .veil-leave-active { transition: opacity .8s ease; }
 .veil-enter-from, .veil-leave-to { opacity: 0; }
 @media (max-width: 760px) { .topbar { flex-direction: column; } .topbar-actions { width: 100%; justify-content: space-between; } .dashboard-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .camera-callout { align-items: stretch; flex-direction: column; margin-top: -1rem; } .camera-callout-actions { display: grid; grid-template-columns: 1fr 1fr; } }
 @media (max-width: 450px) { .app-shell { padding: 1rem; } .status-pill { max-width: 210px; overflow: hidden; text-overflow: ellipsis; } .app-footer { flex-direction: column; } }
 </style>
