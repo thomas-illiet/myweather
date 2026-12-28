@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myweather-shell-v1'
+const CACHE_NAME = 'myweather-shell-v2'
 const BASE_PATH = new URL('./', self.registration.scope).pathname
 const SHELL_FILES = [
   BASE_PATH,

@@ -40,4 +40,11 @@ export interface WeatherSnapshot {
   daily: DailyForecast[]
 }
 
-export type CameraStatus = 'off' | 'requesting' | 'ready' | 'unsupported' | 'denied' | 'error'
+export type CameraStatus = 'off' | 'requesting' | 'ready' | 'unsupported' | 'insecure' | 'denied' | 'error'
+
+export interface CameraDiagnostics {
+  isSecureContext: boolean
+  hasMediaDevices: boolean
+  hasGetUserMedia: boolean
+  isStandalone: boolean
+}

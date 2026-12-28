@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import type { CameraStatus } from '@/types'
-import { cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
+import type { CameraDiagnostics, CameraStatus } from '@/types'
+import { cameraDiagnosticsLabel, cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
 
 defineProps<{
   cameraStatus: CameraStatus
+  cameraDiagnostics: CameraDiagnostics
+  cameraErrorMessage: string | null
+  browserUrl: string
   inactivitySeconds: number
 }>()
 
@@ -28,11 +31,14 @@ const emit = defineEmits<{
       <div class="camera-control-copy">
         <strong>Détection caméra</strong>
         <small>{{ cameraStatusLabel(cameraStatus) }}</small>
-        <small>{{ cameraStatusHelp(cameraStatus) }}</small>
+        <small>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }}</small>
+        <small class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</small>
+        <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <button v-if="cameraStatus !== 'ready' && cameraStatus !== 'requesting'" class="button button-primary full-width" type="button" @click="emit('enable-camera')">Activer la caméra</button>
       <button v-else-if="cameraStatus === 'requesting'" class="button button-secondary full-width" type="button" disabled>Autorisation en cours…</button>
       <button v-else class="button button-secondary full-width" type="button" @click="emit('disable-camera')">Désactiver la caméra</button>
+      <a v-if="cameraStatus === 'unsupported'" class="button button-secondary full-width" :href="browserUrl" target="_blank" rel="noreferrer">Ouvrir cette adresse dans Safari</a>
     </div>
     <label class="field-row" for="inactivity-delay">
       <span><strong>Délai avant veille</strong><small>{{ inactivitySeconds }} secondes</small></span>
@@ -49,6 +55,8 @@ const emit = defineEmits<{
 .camera-control, .field-row { display: grid; gap: .75rem; padding: 1rem 0; border-top: 1px solid var(--color-border); }
 .camera-control-copy { display: grid; gap: .25rem; }
 .camera-control-copy small, .field-row small { color: var(--color-muted); }
+.camera-diagnostics { font-size: .72rem; }
+.camera-error { overflow-wrap: anywhere; color: #ffb4a2; font-size: .72rem; white-space: normal; }
 .field-row { align-items: start; }
 .field-row input { width: 45%; margin-top: .35rem; accent-color: var(--color-accent); }
 .icon-button { border: 0; color: var(--color-muted); background: transparent; cursor: pointer; font-size: 2rem; line-height: 1; }

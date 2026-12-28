@@ -6,7 +6,7 @@ import SettingsPanel from '@/components/SettingsPanel.vue'
 import WeatherCard from '@/components/WeatherCard.vue'
 import { useScreenWake } from '@/composables/useScreenWake'
 import { useWeather } from '@/composables/useWeather'
-import { cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
+import { cameraDiagnosticsLabel, cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
 import { formatTime, formatUpdatedAt } from '@/utils/formatters'
 
 const { snapshot, isLoading, errorMessage, lastUpdated, refresh } = useWeather()
@@ -15,13 +15,15 @@ const cameraEnabled = shallowRef(false)
 const inactivitySeconds = shallowRef(180)
 const showSettings = shallowRef(false)
 
-const { isDimmed, cameraStatus, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
+const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
   inactivitySeconds,
   cameraEnabled,
   videoElement: cameraPreview,
 })
 
 const locationLabel = computed(() => snapshot.value?.location.name || 'Villeneuve-la-Garenne')
+const appVersion = __APP_VERSION__
+const browserUrl = typeof window === 'undefined' ? '' : window.location.href
 const statusLabel = computed(() => {
   if (cameraStatus.value === 'ready') return `Détection locale active · veille ${inactivitySeconds.value} s`
   if (cameraStatus.value === 'requesting') return 'Autorisation caméra en cours…'
@@ -74,6 +76,9 @@ function disableCamera() {
     <SettingsPanel
       v-if="showSettings"
       :camera-status="cameraStatus"
+      :camera-diagnostics="cameraDiagnostics"
+      :camera-error-message="cameraErrorMessage"
+      :browser-url="browserUrl"
       :inactivity-seconds="inactivitySeconds"
       @enable-camera="activateCamera"
       @disable-camera="disableCamera"
@@ -86,11 +91,14 @@ function disableCamera() {
       <div>
         <p class="eyebrow">Veille et présence</p>
         <h2>{{ cameraStatusLabel(cameraStatus) }}</h2>
-        <p>{{ cameraStatusHelp(cameraStatus) }} La veille tactile reste disponible après {{ inactivitySeconds }} secondes.</p>
+        <p>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }} La veille tactile reste disponible après {{ inactivitySeconds }} secondes.</p>
+        <p class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</p>
+        <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <div class="camera-callout-actions">
         <button v-if="cameraStatus !== 'requesting'" class="button button-primary" type="button" @click="activateCamera">Activer la caméra</button>
         <button v-else class="button button-secondary" type="button" disabled>Autorisation en cours…</button>
+        <a v-if="cameraStatus === 'unsupported'" class="button button-secondary" :href="browserUrl" target="_blank" rel="noreferrer">Ouvrir dans Safari</a>
         <button class="button button-secondary" type="button" @click="wakeScreen('Test manuel')">Tester le réveil</button>
       </div>
     </section>
@@ -112,7 +120,7 @@ function disableCamera() {
 
     <footer class="app-footer">
       <span>Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
-      <span>Actualisé à {{ formatUpdatedAt(lastUpdated) }}</span>
+      <span>Actualisé à {{ formatUpdatedAt(lastUpdated) }} · v{{ appVersion }}</span>
     </footer>
 
     <video ref="cameraPreview" class="camera-preview" aria-hidden="true" playsinline muted></video>

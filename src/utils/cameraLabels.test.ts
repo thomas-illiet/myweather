@@ -12,4 +12,13 @@ describe('état de la caméra', () => {
     expect(cameraStatusLabel('denied')).toContain('mode test')
     expect(cameraStatusHelp('denied')).toContain('test manuel')
   })
+
+  it('distingue une PWA autonome sans API caméra', () => {
+    expect(cameraStatusHelp('unsupported', { diagnostics: {
+      isSecureContext: true,
+      hasMediaDevices: false,
+      hasGetUserMedia: false,
+      isStandalone: true,
+    } })).toContain('PWA autonome')
+  })
 })

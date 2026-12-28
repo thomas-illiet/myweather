@@ -17,6 +17,8 @@ La caméra est désactivée par défaut. Un bandeau visible et le panneau « Ré
 
 Safari/iPadOS exige une page servie en HTTPS (ou `localhost`) et l’autorisation de l’utilisateur. Le navigateur peut suspendre une page en arrière-plan, et une page web ne peut pas éteindre ni rallumer physiquement le rétroéclairage de l’iPad : la veille implémentée ici est un écran noir superposé. L’utilisation en mode sans caméra reste disponible si la permission est refusée ou si le navigateur ne propose pas `getUserMedia`.
 
+Le bandeau de caméra affiche le diagnostic local (HTTPS, présence de `mediaDevices/getUserMedia`, mode Safari ou PWA autonome et exception retournée). Si l’API caméra est absente dans le mode autonome, utilisez « Ouvrir dans Safari » puis réessayez : une page web ne peut pas créer cette API elle-même. La version courante est affichée discrètement dans le pied de page, par exemple `v0.1.0`.
+
 ## Développement local
 
 ```bash

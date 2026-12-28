@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, readonly, shallowRef, watch, type Ref } from 'vue'
 
-import type { CameraStatus } from '@/types'
+import type { CameraDiagnostics, CameraStatus } from '@/types'
 
 interface UseScreenWakeOptions {
   inactivitySeconds: Ref<number>
@@ -11,9 +11,26 @@ interface UseScreenWakeOptions {
 
 const SAMPLE_INTERVAL_MS = 450
 
+function readCameraDiagnostics(): CameraDiagnostics {
+  const browserNavigator = typeof navigator === 'undefined' ? undefined : navigator
+  const browserWindow = typeof window === 'undefined' ? undefined : window
+  const mediaDevices = browserNavigator?.mediaDevices
+  const standaloneNavigator = browserNavigator as (Navigator & { standalone?: boolean }) | undefined
+  return {
+    isSecureContext: browserWindow?.isSecureContext ?? false,
+    hasMediaDevices: Boolean(mediaDevices),
+    hasGetUserMedia: typeof mediaDevices?.getUserMedia === 'function',
+    isStandalone: Boolean(
+      browserWindow?.matchMedia?.('(display-mode: standalone)').matches || standaloneNavigator?.standalone,
+    ),
+  }
+}
+
 export function useScreenWake(options: UseScreenWakeOptions) {
   const isDimmed = shallowRef(false)
   const cameraStatus = shallowRef<CameraStatus>('off')
+  const cameraDiagnostics = shallowRef<CameraDiagnostics>(readCameraDiagnostics())
+  const cameraErrorMessage = shallowRef<string | null>(null)
   const lastWakeReason = shallowRef('')
   let inactivityTimer: ReturnType<typeof setTimeout> | undefined
   let motionTimer: ReturnType<typeof setTimeout> | undefined
@@ -89,8 +106,16 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   }
 
   async function startCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) {
+    cameraDiagnostics.value = readCameraDiagnostics()
+    cameraErrorMessage.value = null
+    if (!cameraDiagnostics.value.isSecureContext) {
+      cameraStatus.value = 'insecure'
+      cameraErrorMessage.value = 'SecurityError: contexte non sécurisé (HTTPS requis)'
+      return
+    }
+    if (!cameraDiagnostics.value.hasGetUserMedia) {
       cameraStatus.value = 'unsupported'
+      cameraErrorMessage.value = 'NotSupportedError: navigator.mediaDevices.getUserMedia est absent dans ce contexte'
       return
     }
 
@@ -109,8 +134,12 @@ export function useScreenWake(options: UseScreenWakeOptions) {
       cameraStatus.value = 'ready'
       inspectMotion()
     } catch (error) {
+      const errorName = error instanceof Error && error.name ? error.name : 'UnknownError'
+      const errorText = error instanceof Error && error.message ? `: ${error.message}` : ''
+      cameraErrorMessage.value = `${errorName}${errorText}`
       stopCamera()
-      if (error instanceof DOMException && error.name === 'NotAllowedError') cameraStatus.value = 'denied'
+      if (errorName === 'NotAllowedError' || errorName === 'PermissionDeniedError') cameraStatus.value = 'denied'
+      else if (errorName === 'SecurityError' || !cameraDiagnostics.value.isSecureContext) cameraStatus.value = 'insecure'
       else cameraStatus.value = 'error'
     }
   }
@@ -140,6 +169,8 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   return {
     isDimmed: readonly(isDimmed),
     cameraStatus: readonly(cameraStatus),
+    cameraDiagnostics: readonly(cameraDiagnostics),
+    cameraErrorMessage: readonly(cameraErrorMessage),
     lastWakeReason: readonly(lastWakeReason),
     wakeScreen,
     startCamera,
