@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+
+import ForecastStrip from '@/components/ForecastStrip.vue'
+import SettingsPanel from '@/components/SettingsPanel.vue'
+import WeatherCard from '@/components/WeatherCard.vue'
+import { useScreenWake } from '@/composables/useScreenWake'
+import { useWeather } from '@/composables/useWeather'
+import { formatTime, formatUpdatedAt } from '@/utils/formatters'
+
+const { snapshot, isLoading, errorMessage, lastUpdated, refresh } = useWeather()
+const cameraPreview = useTemplateRef<HTMLVideoElement>('cameraPreview')
+const cameraEnabled = shallowRef(false)
+const inactivitySeconds = shallowRef(120)
+const showSettings = shallowRef(false)
+
+const { isDimmed, cameraStatus, lastWakeReason, wakeScreen } = useScreenWake({
+  inactivitySeconds,
+  cameraEnabled,
+  videoElement: cameraPreview,
+})
+
+const locationLabel = computed(() => snapshot.value?.location.name || 'Villeneuve-la-Garenne')
+const statusLabel = computed(() => {
+  if (cameraStatus.value === 'ready') return 'Détection locale active'
+  if (cameraEnabled.value) return 'Mode caméra à configurer'
+  return 'Veille automatique disponible'
+})
+
+function readStoredSettings() {
+  try {
+    const storedDelay = Number(localStorage.getItem('myweather.inactivitySeconds'))
+    if (Number.isFinite(storedDelay)) inactivitySeconds.value = Math.min(600, Math.max(10, storedDelay))
+  } catch {
+    // Le stockage local est facultatif, notamment en navigation privée.
+  }
+}
+
+watch(inactivitySeconds, (value) => {
+  try { localStorage.setItem('myweather.inactivitySeconds', String(value)) } catch { /* facultatif */ }
+})
+
+watch(cameraEnabled, (value) => {
+  try { localStorage.setItem('myweather.cameraEnabled', String(value)) } catch { /* facultatif */ }
+})
+
+onMounted(() => {
+  readStoredSettings()
+  try { cameraEnabled.value = localStorage.getItem('myweather.cameraEnabled') === 'true' } catch { /* facultatif */ }
+})
+</script>
+
+<template>
+  <main class="app-shell" :class="{ 'is-dimmed': isDimmed }">
+    <div class="dashboard-glow" aria-hidden="true"></div>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Tableau de bord ambiant</p>
+        <h1>{{ locationLabel }}</h1>
+        <p class="subtitle">Une météo claire pour bien commencer la journée</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="status-pill"><span class="status-dot"></span>{{ statusLabel }}</span>
+        <button class="button button-secondary" type="button" @click="showSettings = !showSettings">Réglages</button>
+      </div>
+    </header>
+
+    <SettingsPanel
+      v-if="showSettings"
+      :camera-enabled="cameraEnabled"
+      :camera-status="cameraStatus"
+      :inactivity-seconds="inactivitySeconds"
+      @update:camera-enabled="cameraEnabled = $event"
+      @update:inactivity-seconds="inactivitySeconds = $event"
+      @test-wake="wakeScreen('Test manuel')"
+      @close="showSettings = false"
+    />
+
+    <div class="dashboard-grid">
+      <WeatherCard :weather="snapshot?.current ?? null" :is-loading="isLoading" :error-message="errorMessage" @refresh="refresh" />
+      <section class="sun-card panel" aria-label="Lever et coucher du soleil">
+        <p class="eyebrow">Lumière du jour</p>
+        <div v-if="snapshot?.daily[0]" class="sun-times">
+          <div><span class="sun-symbol">☀</span><small>Lever</small><strong>{{ formatTime(snapshot.daily[0].sunrise) }}</strong></div>
+          <div><span class="sun-symbol sun-symbol-evening">☼</span><small>Coucher</small><strong>{{ formatTime(snapshot.daily[0].sunset) }}</strong></div>
+        </div>
+        <div v-else class="loading-state">Calcul en cours…</div>
+        <p class="muted sun-caption">Prévisions actualisées automatiquement toutes les 15 minutes.</p>
+      </section>
+    </div>
+
+    <ForecastStrip :hourly="snapshot?.hourly ?? []" :daily="snapshot?.daily ?? []" :is-loading="isLoading" />
+
+    <footer class="app-footer">
+      <span>Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
+      <span>Actualisé à {{ formatUpdatedAt(lastUpdated) }}</span>
+    </footer>
+
+    <video ref="cameraPreview" class="camera-preview" aria-hidden="true" playsinline muted></video>
+
+    <Transition name="veil">
+      <button v-if="isDimmed" class="sleep-veil" type="button" aria-label="Réactiver l’écran" @click="wakeScreen('Réveil manuel')">
+        <span class="sleep-mark">◌</span>
+        <span>Veille active</span>
+        <small>{{ lastWakeReason || 'Touchez pour réactiver' }}</small>
+      </button>
+    </Transition>
+  </main>
+</template>
+
+<style scoped>
+.app-shell { position: relative; min-height: 100svh; overflow: hidden; padding: clamp(1.25rem, 3vw, 3rem); color: var(--color-text); background: var(--color-background); transition: background .7s ease; }
+.dashboard-glow { position: absolute; z-index: 0; top: -25rem; right: -15rem; width: 55rem; height: 55rem; border-radius: 50%; background: radial-gradient(circle, rgba(89, 182, 232, .18), transparent 68%); pointer-events: none; }
+.topbar, .dashboard-grid, .forecast-section, .app-footer { position: relative; z-index: 1; max-width: 1440px; margin-right: auto; margin-left: auto; }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 2rem; margin-bottom: clamp(1.75rem, 4vw, 3.5rem); }
+h1 { margin: .2rem 0 .45rem; font-size: clamp(2.2rem, 5vw, 4.7rem); letter-spacing: -.055em; line-height: .96; }
+.subtitle { margin: 0; color: var(--color-muted); font-size: clamp(.95rem, 1.4vw, 1.15rem); }
+.topbar-actions { display: flex; align-items: center; gap: .75rem; padding-top: .5rem; }
+.status-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .6rem .8rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-muted); font-size: .78rem; white-space: nowrap; }
+.status-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 .75rem var(--color-accent); }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(290px, .75fr); gap: 1rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
+.sun-card { display: flex; flex-direction: column; justify-content: space-between; min-height: 270px; }
+.sun-times { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+.sun-times > div { display: grid; gap: .3rem; padding: 1rem; border-radius: 1rem; background: rgba(255,255,255,.07); }
+.sun-symbol { color: #ffd166; font-size: 2.4rem; line-height: 1; }
+.sun-symbol-evening { color: #ff9a76; }
+.sun-times small { color: var(--color-muted); }
+.sun-times strong { font-size: 1.55rem; }
+.sun-caption { margin: 0; font-size: .8rem; }
+.camera-preview { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.app-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; color: var(--color-muted); font-size: .78rem; }
+.app-footer a { color: var(--color-accent); }
+.sleep-veil { position: fixed; z-index: 50; inset: 0; display: grid; place-content: center; gap: .75rem; width: 100%; border: 0; color: #8b9aa5; background: #020508; cursor: pointer; font: inherit; letter-spacing: .04em; }
+.sleep-veil small { color: #53616b; font-size: .75rem; }
+.sleep-mark { color: #30414b; font-size: 3rem; line-height: 1; }
+.veil-enter-active, .veil-leave-active { transition: opacity .8s ease; }
+.veil-enter-from, .veil-leave-to { opacity: 0; }
+@media (max-width: 760px) { .topbar { flex-direction: column; } .topbar-actions { width: 100%; justify-content: space-between; } .dashboard-grid { grid-template-columns: 1fr; } }
+@media (max-width: 450px) { .app-shell { padding: 1rem; } .status-pill { max-width: 210px; overflow: hidden; text-overflow: ellipsis; } .app-footer { flex-direction: column; } }
+</style>

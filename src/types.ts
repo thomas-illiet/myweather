@@ -1,0 +1,43 @@
+export interface LocationResult {
+  name: string
+  latitude: number
+  longitude: number
+  country: string
+  admin1?: string
+}
+
+export interface CurrentWeather {
+  time: string
+  temperature: number
+  apparentTemperature: number
+  humidity: number
+  precipitation: number
+  windSpeed: number
+  weatherCode: number
+  isDay: boolean
+}
+
+export interface HourlyForecast {
+  time: string
+  temperature: number
+  precipitationProbability: number
+  weatherCode: number
+}
+
+export interface DailyForecast {
+  date: string
+  weatherCode: number
+  maxTemperature: number
+  minTemperature: number
+  sunrise: string
+  sunset: string
+}
+
+export interface WeatherSnapshot {
+  location: LocationResult
+  current: CurrentWeather
+  hourly: HourlyForecast[]
+  daily: DailyForecast[]
+}
+
+export type CameraStatus = 'off' | 'requesting' | 'ready' | 'unsupported' | 'denied' | 'error'
