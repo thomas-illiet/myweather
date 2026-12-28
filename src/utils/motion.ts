@@ -1,6 +1,7 @@
 export interface MotionMeasurement {
   averageDifference: number
   changedPixelRatio: number
+  globalShift: number
 }
 
 export interface MotionThresholds {
@@ -23,9 +24,15 @@ export function measureLuminanceDifference(
   if (previous.length === 0 || previous.length !== current.length) return null
 
   let totalDifference = 0
+  let totalSignedDifference = 0
+  for (let index = 0; index < current.length; index += 1) {
+    totalSignedDifference += current[index] - previous[index]
+  }
+  const globalShift = totalSignedDifference / current.length
+
   let changedPixels = 0
   for (let index = 0; index < current.length; index += 1) {
-    const difference = Math.abs(current[index] - previous[index])
+    const difference = Math.abs((current[index] - previous[index]) - globalShift)
     totalDifference += difference
     if (difference >= pixelDelta) changedPixels += 1
   }
@@ -33,6 +40,7 @@ export function measureLuminanceDifference(
   return {
     averageDifference: totalDifference / current.length,
     changedPixelRatio: changedPixels / current.length,
+    globalShift,
   }
 }
 

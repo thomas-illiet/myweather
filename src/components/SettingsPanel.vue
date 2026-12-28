@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CameraDiagnostics, CameraStatus } from '@/types'
+import type { CameraDiagnostics, CameraStatus, MotionMetrics } from '@/types'
 import { cameraDiagnosticsLabel, cameraStatusHelp, cameraStatusLabel } from '@/utils/cameraLabels'
 import { formatUpdatedAt } from '@/utils/formatters'
 
@@ -10,6 +10,7 @@ defineProps<{
   browserUrl: string
   lastMotionAt: Date | null
   motionReady: boolean
+  motionMetrics: MotionMetrics | null
   inactivitySeconds: number
 }>()
 
@@ -37,6 +38,7 @@ const emit = defineEmits<{
         <small>{{ cameraStatusHelp(cameraStatus, { diagnostics: cameraDiagnostics, errorMessage: cameraErrorMessage ?? undefined }) }}</small>
         <small class="camera-diagnostics">{{ cameraDiagnosticsLabel(cameraDiagnostics) }}</small>
         <small v-if="cameraStatus === 'ready'" class="camera-diagnostics">{{ motionReady ? 'Analyse vidéo active' : 'Flux obtenu · première frame en attente' }} · dernier mouvement : {{ lastMotionAt ? formatUpdatedAt(lastMotionAt) : 'aucun' }}</small>
+        <small v-if="cameraStatus === 'ready' && motionMetrics" class="camera-diagnostics">Métriques locales : Δ {{ motionMetrics.averageDifference.toFixed(1) }} · zones {{ Math.round(motionMetrics.changedPixelRatio * 100) }} % · bruit {{ motionMetrics.noiseFloor.toFixed(1) }}</small>
         <code v-if="cameraErrorMessage" class="camera-error">{{ cameraErrorMessage }}</code>
       </div>
       <button v-if="cameraStatus !== 'ready' && cameraStatus !== 'requesting'" class="button button-primary full-width" type="button" @click="emit('enable-camera')">Activer la caméra</button>

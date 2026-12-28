@@ -15,7 +15,7 @@ const cameraEnabled = shallowRef(false)
 const inactivitySeconds = shallowRef(180)
 const showSettings = shallowRef(false)
 
-const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotionAt, motionReady, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
+const { isDimmed, cameraStatus, cameraDiagnostics, cameraErrorMessage, lastMotionAt, motionReady, motionMetrics, lastWakeReason, wakeScreen, startCamera, stopCamera } = useScreenWake({
   inactivitySeconds,
   cameraEnabled,
   videoElement: cameraPreview,
@@ -94,6 +94,7 @@ function disableCamera() {
       :camera-error-message="cameraErrorMessage"
       :last-motion-at="lastMotionAt"
       :motion-ready="motionReady"
+      :motion-metrics="motionMetrics"
       :browser-url="browserUrl"
       :inactivity-seconds="inactivitySeconds"
       @enable-camera="activateCamera"
@@ -149,7 +150,7 @@ function disableCamera() {
     <Transition name="veil">
       <button v-if="isDimmed" class="sleep-veil" type="button" aria-label="Réactiver l’écran" @click="wakeScreen('Réveil manuel')">
         <span class="sleep-mark">◌</span>
-        <span>Veille active</span>
+        <span>Veille active · toucher pour réveiller</span>
         <small>{{ lastWakeReason || 'Touchez pour réactiver' }}</small>
       </button>
     </Transition>

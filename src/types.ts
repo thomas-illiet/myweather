@@ -48,3 +48,9 @@ export interface CameraDiagnostics {
   hasGetUserMedia: boolean
   isStandalone: boolean
 }
+
+export interface MotionMetrics {
+  averageDifference: number
+  changedPixelRatio: number
+  noiseFloor: number
+}

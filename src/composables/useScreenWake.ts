@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, readonly, shallowRef, watch, type Ref } from 'vue'
 
-import type { CameraDiagnostics, CameraStatus } from '@/types'
+import type { CameraDiagnostics, CameraStatus, MotionMetrics } from '@/types'
 import { isMotionDetected, measureLuminanceDifference } from '@/utils/motion'
 import { waitForVideoReadiness } from '@/utils/videoReadiness'
 
@@ -35,11 +35,14 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   const cameraErrorMessage = shallowRef<string | null>(null)
   const lastMotionAt = shallowRef<Date | null>(null)
   const motionReady = shallowRef(false)
+  const motionMetrics = shallowRef<MotionMetrics | null>(null)
   const lastWakeReason = shallowRef('')
   let inactivityTimer: ReturnType<typeof setTimeout> | undefined
   let motionTimer: ReturnType<typeof setTimeout> | undefined
   let stream: MediaStream | undefined
   let previousFrame: Uint8ClampedArray | undefined
+  let sleepReferenceFrame: Uint8ClampedArray | undefined
+  let noiseFloor = 0
   let motionCanvas: HTMLCanvasElement | undefined
 
   function clearInactivityTimer() {
@@ -49,6 +52,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
   function scheduleDim() {
     clearInactivityTimer()
     inactivityTimer = setTimeout(() => {
+      sleepReferenceFrame = previousFrame?.slice()
       isDimmed.value = true
       lastWakeReason.value = 'Veille après inactivité'
     }, Math.max(30, options.inactivitySeconds.value) * 1000)
@@ -56,6 +60,9 @@ export function useScreenWake(options: UseScreenWakeOptions) {
 
   function wakeScreen(reason = 'Activité détectée') {
     isDimmed.value = false
+    sleepReferenceFrame = undefined
+    previousFrame = undefined
+    motionReady.value = false
     lastWakeReason.value = reason
     scheduleDim()
   }
@@ -69,7 +76,10 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     if (motionTimer) clearTimeout(motionTimer)
     motionTimer = undefined
     previousFrame = undefined
+    sleepReferenceFrame = undefined
     motionReady.value = false
+    motionMetrics.value = null
+    noiseFloor = 0
   }
 
   function stopCamera() {
@@ -80,44 +90,64 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     cameraStatus.value = 'off'
   }
 
-  function inspectMotion() {
-    const video = options.videoElement.value
+  function captureLuminanceFrame(video: HTMLVideoElement): Uint8ClampedArray | null {
     if (
-      !video
-      || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
+      video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA
       || video.videoWidth === 0
       || video.videoHeight === 0
       || cameraStatus.value !== 'ready'
-    ) {
-      motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
-      return
-    }
+    ) return null
+
     motionCanvas ??= document.createElement('canvas')
     motionCanvas.width = 160
     motionCanvas.height = 90
     const context = motionCanvas.getContext('2d', { willReadFrequently: true })
-    if (!context) {
-      motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
-      return
-    }
+    if (!context) return null
 
     context.drawImage(video, 0, 0, motionCanvas.width, motionCanvas.height)
     const pixels = context.getImageData(0, 0, motionCanvas.width, motionCanvas.height).data
     const luminance = new Uint8ClampedArray(motionCanvas.width * motionCanvas.height)
     for (let index = 0, pixel = 0; index < pixels.length; index += 4, pixel += 1) {
-      const value = Math.round(pixels[index] * 0.299 + pixels[index + 1] * 0.587 + pixels[index + 2] * 0.114)
-      luminance[pixel] = value
+      luminance[pixel] = Math.round(pixels[index] * 0.299 + pixels[index + 1] * 0.587 + pixels[index + 2] * 0.114)
+    }
+    return luminance
+  }
+
+  function inspectMotion() {
+    const video = options.videoElement.value
+    if (!video) {
+      motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
+      return
+    }
+    const luminance = captureLuminanceFrame(video)
+    if (!luminance) {
+      motionTimer = setTimeout(inspectMotion, SAMPLE_INTERVAL_MS)
+      return
     }
 
-    if (previousFrame) {
-      const measurement = measureLuminanceDifference(previousFrame, luminance)
+    const referenceFrame = isDimmed.value ? sleepReferenceFrame : previousFrame
+    if (referenceFrame) {
+      const measurement = measureLuminanceDifference(referenceFrame, luminance, 4)
+      const averageThreshold = Math.max(options.motionThreshold ?? 1.5, noiseFloor * 2.5 + 0.5)
+      const strongAverageThreshold = Math.max(5, noiseFloor * 4 + 1)
+      if (measurement) {
+        motionMetrics.value = {
+          averageDifference: measurement.averageDifference,
+          changedPixelRatio: measurement.changedPixelRatio,
+          noiseFloor,
+        }
+      }
       if (measurement && isMotionDetected(measurement, {
-        averageDifference: options.motionThreshold ?? 4,
-        changedPixelRatio: 0.04,
-        strongAverageDifference: 10,
+        averageDifference: averageThreshold,
+        changedPixelRatio: 0.025,
+        strongAverageDifference: strongAverageThreshold,
       })) {
         lastMotionAt.value = new Date()
-        wakeScreen('Mouvement détecté par la caméra')
+        wakeScreen(isDimmed.value ? 'Présence détectée devant l’écran' : 'Mouvement détecté par la caméra')
+      } else if (measurement && !isDimmed.value) {
+        noiseFloor = noiseFloor === 0
+          ? measurement.averageDifference
+          : noiseFloor * 0.9 + measurement.averageDifference * 0.1
       }
     }
     previousFrame = luminance
@@ -206,6 +236,7 @@ export function useScreenWake(options: UseScreenWakeOptions) {
     cameraErrorMessage: readonly(cameraErrorMessage),
     lastMotionAt: readonly(lastMotionAt),
     motionReady: readonly(motionReady),
+    motionMetrics: readonly(motionMetrics),
     lastWakeReason: readonly(lastWakeReason),
     wakeScreen,
     startCamera,
